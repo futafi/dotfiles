@@ -13,6 +13,20 @@ function md ()
     mkdir -p -- "$1"
     cd -P -- "$1"
 }
+function imgshow() {
+  local img="$1"
+  shift
+
+  if [[ -z "$img" ]]; then
+    echo "Usage: imgshow <image> [img2sixel options]" >&2
+    return 1
+  fi
+
+  local max_w=$(( $(tput cols) * 8 ))
+  local max_h=$(( $(tput lines) * 16 ))
+
+  img2sixel -w "$max_w" -h "$max_h" "$@" "$img"
+}
 function wget_gdrive ()
 {
   local FILE_ID="$1"
