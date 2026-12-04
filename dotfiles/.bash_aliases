@@ -138,6 +138,16 @@ if [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
   }
   alias fdf='cd $(dirname $(fzf))'
   # tm function with select functionality
+  # セッション名は "=名前" で完全一致させる（-t は前方一致もするので、tm b で btc-kaggle に入ってしまう）
+  _tm_go() {
+	if [ -n "$TMUX" ]; then
+	    # tmux の中では入れ子にせず、作ってから切り替える
+	    tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" || return
+	    tmux switch-client -t "=$1"
+	else
+	    tmux new-session -A -s "$1"
+	fi
+  }
   tm() {
 	case "$1" in
 	    "ls" | "list")
@@ -159,7 +169,7 @@ if [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
 		  if [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#sessions[@]} ]; then
 			local selected_session="${sessions[$((choice-1))]}"
 			echo "Attaching to: $selected_session"
-			tmux attach -t "$selected_session"
+			_tm_go "$selected_session"
 		  else
 			echo "Invalid choice"
 			return 1
@@ -167,8 +177,7 @@ if [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
 		  ;;
 	    "kill")
 		  if [ -n "$2" ]; then
-			tmux kill-session -t "$2"
-			echo "Killed session: $2"
+			tmux kill-session -t "=$2" && echo "Killed session: $2"
 		  else
 			echo "Usage: tm kill SESSION_NAME"
 		  fi
@@ -186,7 +195,7 @@ if [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
 		  tmux attach 2>/dev/null || tmux new
 		  ;;
 	    *)
-		  tmux attach -t "$1" 2>/dev/null || tmux new -s "$1"
+		  _tm_go "$1"
 		  ;;
 	esac
   }
